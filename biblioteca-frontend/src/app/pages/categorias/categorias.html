@@ -1,0 +1,160 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+  <div class="container">
+    <a class="navbar-brand fw-bold" routerLink="/home">
+      <i class="bi bi-book-half me-2"></i>Gestión de Biblioteca
+    </a>
+    <div class="collapse navbar-collapse">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/home">Inicio</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link active" routerLink="/categorias">Categorías</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/libros">Libros</a>
+        </li>
+        @if (authService.esAdmin()) {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/usuarios">Usuarios</a>
+          </li>
+        }
+      </ul>
+      <button class="btn btn-outline-light btn-sm" (click)="cerrarSesion()">
+        <i class="bi bi-box-arrow-right me-1"></i>Cerrar sesión
+      </button>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h3 class="fw-bold mb-0"><i class="bi bi-tags text-primary me-2"></i>Categorías</h3>
+      <small class="text-muted">Administra las categorías de libros</small>
+    </div>
+    <a routerLink="/home" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Volver al inicio
+    </a>
+  </div>
+
+  @if (mensaje) {
+    <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert">
+      <i class="bi bi-check-circle-fill me-1"></i> {{ mensaje }}
+      <button type="button" class="btn-close" (click)="mensaje = ''"></button>
+    </div>
+  }
+
+  @if (error) {
+    <div class="alert alert-danger alert-dismissible fade show py-2 small" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}
+      <button type="button" class="btn-close" (click)="error = ''"></button>
+    </div>
+  }
+
+  <div class="row g-4">
+    <!-- Formulario -->
+    <div class="col-md-4">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-white fw-bold">
+          {{ editandoId ? 'Editar categoría' : 'Nueva categoría' }}
+        </div>
+        <div class="card-body">
+          <form (ngSubmit)="guardar()">
+            <div class="mb-3">
+              <label for="nombre" class="form-label">Nombre</label>
+              <input
+                type="text"
+                id="nombre"
+                name="nombre"
+                class="form-control"
+                placeholder="Ej: Novela"
+                [(ngModel)]="categoriaActual.nombre"
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="descripcion" class="form-label">Descripción</label>
+              <textarea
+                id="descripcion"
+                name="descripcion"
+                class="form-control"
+                rows="3"
+                placeholder="Breve descripción..."
+                [(ngModel)]="categoriaActual.descripcion"
+              ></textarea>
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-save me-1"></i>
+                {{ editandoId ? 'Actualizar' : 'Guardar' }}
+              </button>
+              @if (editandoId) {
+                <button type="button" class="btn btn-secondary" (click)="limpiarFormulario()">
+                  Cancelar
+                </button>
+              }
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="col-md-8">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+          <span>Listado de categorías</span>
+          <span class="badge bg-primary">{{ categorias.length }}</span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>ID</th>
+                  <th>Nombre</th>
+                  <th>Descripción</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (cat of categorias; track cat.id) {
+                  <tr>
+                    <td>{{ cat.id }}</td>
+                    <td class="fw-semibold">{{ cat.nombre }}</td>
+                    <td class="text-muted small">{{ cat.descripcion || '-' }}</td>
+                    <td class="text-end">
+                      <button
+                        class="btn btn-outline-primary btn-sm me-1"
+                        (click)="editar(cat)"
+                        title="Editar"
+                      >
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                      <button
+                        class="btn btn-outline-danger btn-sm"
+                        (click)="eliminar(cat.id)"
+                        title="Eliminar"
+                      >
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4" class="text-center text-muted py-4">
+                      No hay categorías registradas todavía.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

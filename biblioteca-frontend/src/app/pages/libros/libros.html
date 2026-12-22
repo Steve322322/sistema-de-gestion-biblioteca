@@ -1,0 +1,255 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+  <div class="container">
+    <a class="navbar-brand fw-bold" routerLink="/home">
+      <i class="bi bi-book-half me-2"></i>Gestión de Biblioteca
+    </a>
+    <div class="collapse navbar-collapse">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/home">Inicio</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/categorias">Categorías</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link active" routerLink="/libros">Libros</a>
+        </li>
+        @if (authService.esAdmin()) {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/usuarios">Usuarios</a>
+          </li>
+        }
+      </ul>
+      <button class="btn btn-outline-light btn-sm" (click)="cerrarSesion()">
+        <i class="bi bi-box-arrow-right me-1"></i>Cerrar sesión
+      </button>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h3 class="fw-bold mb-0">
+        <i class="bi bi-journal-bookmark text-success me-2"></i>Libros
+      </h3>
+      <small class="text-muted">Administra el catálogo de libros, precios y stock</small>
+    </div>
+    <a routerLink="/home" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Volver al inicio
+    </a>
+  </div>
+
+  @if (mensaje) {
+    <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert">
+      <i class="bi bi-check-circle-fill me-1"></i> {{ mensaje }}
+      <button type="button" class="btn-close" (click)="mensaje = ''"></button>
+    </div>
+  }
+
+  @if (error) {
+    <div class="alert alert-danger alert-dismissible fade show py-2 small" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}
+      <button type="button" class="btn-close" (click)="error = ''"></button>
+    </div>
+  }
+
+  <div class="row g-4">
+    <!-- Formulario -->
+    <div class="col-md-4">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-white fw-bold">
+          {{ editandoId ? 'Editar libro' : 'Nuevo libro' }}
+        </div>
+        <div class="card-body">
+          <form (ngSubmit)="guardar()">
+            <div class="mb-3">
+              <label for="titulo" class="form-label">Título</label>
+              <input
+                type="text"
+                id="titulo"
+                name="titulo"
+                class="form-control"
+                placeholder="Ej: Clean Code"
+                [(ngModel)]="libroActual.titulo"
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="autor" class="form-label">Autor</label>
+              <input
+                type="text"
+                id="autor"
+                name="autor"
+                class="form-control"
+                placeholder="Ej: Robert C. Martin"
+                [(ngModel)]="libroActual.autor"
+                required
+              />
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label for="precio" class="form-label">Precio (S/)</label>
+                <input
+                  type="number"
+                  id="precio"
+                  name="precio"
+                  class="form-control"
+                  step="0.01"
+                  min="0"
+                  [(ngModel)]="libroActual.precio"
+                  required
+                />
+              </div>
+              <div class="col-6">
+                <label for="stock" class="form-label">Stock</label>
+                <input
+                  type="number"
+                  id="stock"
+                  name="stock"
+                  class="form-control"
+                  min="0"
+                  [(ngModel)]="libroActual.stock"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="categoriaId" class="form-label">Categoría</label>
+              <select
+                id="categoriaId"
+                name="categoriaId"
+                class="form-select"
+                [(ngModel)]="libroActual.categoriaId"
+                required
+              >
+                <option [ngValue]="0" disabled>-- Selecciona una categoría --</option>
+                @for (cat of categorias; track cat.id) {
+                  <option [ngValue]="cat.id">{{ cat.nombre }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label for="imagenUrl" class="form-label">URL de portada (opcional)</label>
+              <input
+                type="text"
+                id="imagenUrl"
+                name="imagenUrl"
+                class="form-control"
+                placeholder="https://..."
+                [(ngModel)]="libroActual.imagenUrl"
+              />
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-success w-100">
+                <i class="bi bi-save me-1"></i>
+                {{ editandoId ? 'Actualizar' : 'Guardar' }}
+              </button>
+              @if (editandoId) {
+                <button type="button" class="btn btn-secondary" (click)="limpiarFormulario()">
+                  Cancelar
+                </button>
+              }
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="col-md-8">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+          <span>Listado de libros</span>
+          <span class="badge bg-success">{{ libros.length }}</span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>Portada</th>
+                  <th>Libro</th>
+                  <th>Categoría</th>
+                  <th>Precio</th>
+                  <th>Stock</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (libro of libros; track libro.id) {
+                  <tr>
+                    <td>
+                      @if (libro.imagenUrl) {
+                        <img
+                          [src]="libro.imagenUrl"
+                          [alt]="libro.titulo"
+                          class="rounded"
+                          style="width: 40px; height: 56px; object-fit: cover;"
+                        />
+                      } @else {
+                        <div
+                          class="bg-light rounded d-flex align-items-center justify-content-center text-muted"
+                          style="width: 40px; height: 56px;"
+                        >
+                          <i class="bi bi-book"></i>
+                        </div>
+                      }
+                    </td>
+                    <td>
+                      <div class="fw-semibold">{{ libro.titulo }}</div>
+                      <small class="text-muted">{{ libro.autor }}</small>
+                    </td>
+                    <td>
+                      <span class="badge bg-light text-dark border">
+                        {{ libro.categoriaLibro?.nombre || '-' }}
+                      </span>
+                    </td>
+                    <td>S/ {{ libro.precio.toFixed(2) }}</td>
+                    <td>
+                      <span
+                        class="badge"
+                        [class.bg-success]="libro.stock > 5"
+                        [class.bg-warning]="libro.stock > 0 && libro.stock <= 5"
+                        [class.bg-danger]="libro.stock === 0"
+                      >
+                        {{ libro.stock }}
+                      </span>
+                    </td>
+                    <td class="text-end">
+                      <button
+                        class="btn btn-outline-primary btn-sm me-1"
+                        (click)="editar(libro)"
+                        title="Editar"
+                      >
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                      <button
+                        class="btn btn-outline-danger btn-sm"
+                        (click)="eliminar(libro.id)"
+                        title="Eliminar"
+                      >
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                      No hay libros registrados todavía.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
