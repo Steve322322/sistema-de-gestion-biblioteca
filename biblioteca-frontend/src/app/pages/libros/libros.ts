@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Libro, LibroService } from '../../services/libro.service';
 import { Categoria, CategoriaService } from '../../services/categoria.service';
 import { AuthService } from '../../services/auth.service';
+import { NotificacionService } from '../../services/notificacion.service';
 
 @Component({
   selector: 'app-libros',
@@ -19,6 +20,7 @@ export class Libros implements OnInit {
   public authService = inject(AuthService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
+  private noti = inject(NotificacionService);
 
   libros: Libro[] = [];
   categorias: Categoria[] = [];
@@ -49,6 +51,7 @@ export class Libros implements OnInit {
       },
       error: () => {
         this.error = 'No se pudieron cargar las categorías.';
+        this.noti.error('Error de carga', this.error);
         this.cdr.detectChanges();
       }
     });
@@ -64,8 +67,10 @@ export class Libros implements OnInit {
       error: (err) => {
         if (err.status === 401 || err.status === 403) {
           this.error = 'No autorizado o sesión expirada. Vuelve a iniciar sesión.';
+          this.noti.error('Sesión expirada', this.error);
         } else {
           this.error = 'No se pudieron cargar los libros desde el servidor.';
+          this.noti.error('Error de carga', this.error);
         }
         this.cdr.detectChanges();
       }
@@ -78,16 +83,19 @@ export class Libros implements OnInit {
 
     if (!this.libroActual.titulo.trim() || !this.libroActual.autor.trim()) {
       this.error = 'El título y el autor son obligatorios.';
+      this.noti.error('Campos requeridos', this.error);
       return;
     }
 
     if (this.libroActual.precio < 0 || this.libroActual.stock < 0) {
       this.error = 'El precio y el stock no pueden ser negativos.';
+      this.noti.error('Valores inválidos', this.error);
       return;
     }
 
     if (!this.libroActual.categoriaId) {
       this.error = 'Debes seleccionar una categoría.';
+      this.noti.error('Categoría requerida', this.error);
       return;
     }
 
@@ -107,11 +115,13 @@ export class Libros implements OnInit {
       this.libroService.actualizar(this.editandoId, payload).subscribe({
         next: () => {
           this.mensaje = 'Libro actualizado correctamente.';
+          this.noti.exito(this.mensaje);
           this.limpiarFormulario();
           this.cargarLibros();
         },
         error: (err) => {
           this.error = err.error?.error || 'No se pudo actualizar el libro.';
+          this.noti.error('Error al actualizar', this.error);
           this.cdr.detectChanges();
         }
       });
@@ -119,11 +129,13 @@ export class Libros implements OnInit {
       this.libroService.crear(payload).subscribe({
         next: () => {
           this.mensaje = 'Libro registrado correctamente.';
+          this.noti.exito(this.mensaje);
           this.limpiarFormulario();
           this.cargarLibros();
         },
         error: (err) => {
           this.error = err.error?.error || 'No se pudo registrar el libro.';
+          this.noti.error('Error al registrar', this.error);
           this.cdr.detectChanges();
         }
       });
@@ -144,19 +156,27 @@ export class Libros implements OnInit {
     this.error = '';
   }
 
-  eliminar(id?: number): void {
+  async eliminar(id?: number): Promise<void> {
     if (!id) return;
-    if (!confirm('¿Estás seguro de eliminar este libro?')) return;
+
+    const confirmado = await this.noti.confirmar(
+      '¿Eliminar libro?',
+      'Esta acción no se puede deshacer.',
+      'Sí, eliminar'
+    );
+    if (!confirmado) return;
 
     this.mensaje = '';
     this.error = '';
     this.libroService.eliminar(id).subscribe({
       next: () => {
         this.mensaje = 'Libro eliminado correctamente.';
+        this.noti.exito(this.mensaje);
         this.cargarLibros();
       },
       error: (err) => {
         this.error = err.error?.error || 'No se pudo eliminar el libro.';
+        this.noti.error('No se pudo eliminar', this.error);
         this.cdr.detectChanges();
       }
     });
@@ -174,7 +194,14 @@ export class Libros implements OnInit {
     };
   }
 
-  cerrarSesion(): void {
+  async cerrarSesion(): Promise<void> {
+    const confirmado = await this.noti.confirmar(
+      '¿Cerrar sesión?',
+      'Tendrás que volver a ingresar tus credenciales para entrar.',
+      'Sí, salir'
+    );
+    if (!confirmado) return;
+
     this.authService.logout();
     this.router.navigate(['/login']);
   }
